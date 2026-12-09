@@ -12,6 +12,7 @@
     "dev:web": "npm --prefix web run dev",
     "dev:gateway": "node server/index.js",
     "mock": "node server/mock-dicomweb.js",
+    "discover": "node scripts/discover-dicomweb.mjs",
     "build": "npm --prefix web run build",
     "start": "node server/index.js",
     "demo": "node scripts/dev.mjs --no-vite --build",

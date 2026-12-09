@@ -80,6 +80,11 @@ PORT=8080  HOST=0.0.0.0
 PACS_MAX_SEND_INSTANCES=250               # guard rail for STOW
 ```
 
+Before you have a URL: `npm run discover -- https://pacs.hospital.org` probes the usual
+DICOMweb paths (optionally with `--user/--pass`, `--bearer`, `--insecure`) and prints the working
+root — see [docs/CONNECTING-INFINITT.md](docs/CONNECTING-INFINITT.md) §2 for getting the host out of
+the installed INFINITT client.
+
 Typical INFINITT DICOMweb roots look like `https://<server>/dicomweb`, `.../dcm4chee-arc/aets/INFINITT/rs`
 or `.../wado-rs` / `.../qido-rs`; per-service overrides cover installations that split them.
 See **[docs/CONNECTING-INFINITT.md](docs/CONNECTING-INFINITT.md)** for how to discover the right
