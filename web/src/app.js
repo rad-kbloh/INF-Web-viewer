@@ -535,6 +535,10 @@ export async function start() {
     }
   });
 
+  window.addEventListener('resize', () => {
+    if (!$('#viewer').classList.contains('hidden')) state.viewer?.resize();
+  });
+
   const health = await refreshHealth(true);
   if (!health) {
     $('#results').innerHTML =

@@ -116,6 +116,7 @@ export class StudyViewer {
 
     try {
       await this.viewport.setStack(this.imageIds, 0);
+      this.engine.resize(true);
       this.viewport.resetCamera();
       this.viewport.render();
       this.onImageChange(this.getIndex(), this.imageIds.length);
@@ -123,6 +124,15 @@ export class StudyViewer {
     } catch (error) {
       console.error('[viewer] setStack failed', error);
       this.onError(`Could not load the series: ${error?.message || error}`);
+    }
+  }
+
+  resize() {
+    try {
+      this.engine?.resize(true);
+      this.viewport?.render();
+    } catch (error) {
+      console.warn('[viewer] resize failed', error);
     }
   }
 
