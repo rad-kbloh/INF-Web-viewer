@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>INF Web Viewer — DICOMweb for INFINITT PACS</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark">IW</span>
+          <div class="brand-text">
+            <h1>INF Web Viewer</h1>
+            <p>QIDO-RS · WADO-RS · STOW-RS — no AE Title, no DICOM association</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="mode-badge" class="badge">checking</span>
+          <span class="conn">
+            <span id="conn-dot" class="dot"></span>
+            <span id="conn-label">Connecting…</span>
+          </span>
+          <button id="btn-settings" class="btn ghost" type="button">Connection</button>
+        </div>
+      </header>
+
+      <section class="searchbar">
+        <form id="search-form" class="search-form" autocomplete="off">
+          <label>
+            <span>Patient name</span>
+            <input name="patientName" placeholder="CHEN* or LIM^SIEW" />
+          </label>
+          <label>
+            <span>Patient ID</span>
+            <input name="patientId" placeholder="INF-2026-0001" />
+          </label>
+          <label>
+            <span>Accession</span>
+            <input name="accessionNumber" placeholder="ACC2026…" />
+          </label>
+          <label>
+            <span>Study date from</span>
+            <input type="date" name="dateFrom" />
+          </label>
+          <label>
+            <span>To</span>
+            <input type="date" name="dateTo" />
+          </label>
+          <label>
+            <span>Modality</span>
+            <select name="modality">
+              <option value="">Any</option>
+              <option>CT</option>
+              <option>MR</option>
+              <option>CR</option>
+              <option>DX</option>
+              <option>US</option>
+              <option>MG</option>
+              <option>PT</option>
+              <option>XA</option>
+              <option>NM</option>
+              <option>SC</option>
+            </select>
+          </label>
+          <label class="checkline">
+            <input type="checkbox" name="fuzzy" />
+            <span>Fuzzy matching</span>
+          </label>
+          <div class="search-actions">
+            <button class="btn primary" type="submit" id="btn-search">Search</button>
+            <button class="btn ghost" type="button" id="btn-reset">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <main class="workspace">
+        <section class="results-panel">
+          <div class="panel-head">
+            <h2>Studies</h2>
+            <span id="result-meta" class="muted">Not searched yet</span>
+          </div>
+          <div id="results" class="results">
+            <div class="empty">
+              <p>Search the PACS with the fields above, or press <strong>Search</strong> to list recent studies.</p>
+              <p class="muted">
+                The gateway talks DICOMweb to your INFINITT server, so there is nothing to register: no AE Title,
+                no C-FIND, no C-MOVE destination.
+              </p>
+            </div>
+          </div>
+          <div class="pager">
+            <button id="prev-page" class="btn ghost" type="button" disabled>Previous</button>
+            <span id="page-label" class="muted">page 1</span>
+            <button id="next-page" class="btn ghost" type="button" disabled>Next</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>DICOMweb only · credentials stay in the gateway</span>
+        <span id="footer-roots" class="muted"></span>
+      </footer>
+    </div>
+
+    <section id="viewer" class="viewer hidden" aria-hidden="true">
+      <header class="viewer-bar">
+        <div class="viewer-title">
+          <strong id="viewer-patient">—</strong>
+          <span id="viewer-study" class="muted">—</span>
+        </div>
+        <div class="viewer-actions">
+          <button id="btn-send" class="btn ghost small" type="button">Send to PACS (STOW)</button>
+          <button id="btn-close-viewer" class="btn ghost small" type="button">Close ✕</button>
+        </div>
+      </header>
+      <div class="viewer-main">
+        <aside class="series-rail">
+          <div class="rail-head">Series</div>
+          <div id="series-list" class="series-list"></div>
+        </aside>
+        <div class="stage">
+          <div class="toolbar" id="toolbar">
+            <button class="tool active" data-tool="WindowLevel" type="button" title="Window / Level (W)">W/L</button>
+            <button class="tool" data-tool="Pan" type="button" title="Pan (P)">Pan</button>
+            <button class="tool" data-tool="Zoom" type="button" title="Zoom (Z)">Zoom</button>
+            <button class="tool" data-tool="Length" type="button" title="Length (M)">Length</button>
+            <button class="tool" data-tool="Probe" type="button" title="Probe (B)">Probe</button>
+            <span class="divider"></span>
+            <button class="tool" id="btn-invert" type="button" title="Invert greyscale">Invert</button>
+            <button class="tool" id="btn-view-reset" type="button" title="Reset camera and W/L">Reset</button>
+            <button class="tool" id="btn-cine" type="button" title="Play cine loop">▶ Cine</button>
+            <span class="divider"></span>
+            <span id="image-counter" class="muted">—</span>
+            <span id="voi-readout" class="muted"></span>
+          </div>
+          <div id="viewport" class="viewport"></div>
+          <div class="viewport-overlay">
+            <div class="overlay-tl" id="overlay-tl"></div>
+            <div class="overlay-tr" id="overlay-tr"></div>
+            <div class="overlay-bl" id="overlay-bl"></div>
+          </div>
+          <div id="viewer-status" class="viewer-status hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="settings-dialog" class="dialog">
+      <form id="settings-form">
+        <h2>PACS connection</h2>
+        <p class="muted dialog-intro">
+          Enter the DICOMweb root of your INFINITT server. QIDO-RS, WADO-RS and STOW-RS are derived from it unless you
+          override them. No AE Title or DICOM association is involved.
+        </p>
+
+        <label class="field">
+          <span>DICOMweb base URL</span>
+          <input name="dicomwebRoot" placeholder="https://pacs.hospital.org/dicomweb" required />
+        </label>
+
+        <details class="advanced">
+          <summary>Per-service overrides</summary>
+          <label class="field"><span>QIDO-RS root</span><input name="qidoRoot" placeholder="https://pacs.hospital.org/qido-rs" /></label>
+          <label class="field"><span>WADO-RS root</span><input name="wadoRoot" placeholder="https://pacs.hospital.org/wado-rs" /></label>
+          <label class="field"><span>STOW-RS root</span><input name="stowRoot" placeholder="https://pacs.hospital.org/stow-rs" /></label>
+        </details>
+
+        <label class="field">
+          <span>Authentication</span>
+          <select name="authType">
+            <option value="none">None</option>
+            <option value="basic">Basic (username / password)</option>
+            <option value="bearer">Bearer token (OAuth2 / OIDC)</option>
+            <option value="header">Custom header</option>
+          </select>
+        </label>
+
+        <div data-auth="basic" class="auth-block">
+          <label class="field"><span>Username</span><input name="username" autocomplete="username" /></label>
+          <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" placeholder="unchanged if left blank" /></label>
+        </div>
+        <div data-auth="bearer" class="auth-block">
+          <label class="field"><span>Bearer token</span><textarea name="token" rows="3" placeholder="unchanged if left blank"></textarea></label>
+        </div>
+        <div data-auth="header" class="auth-block">
+          <label class="field"><span>Header name</span><input name="headerName" placeholder="X-Api-Key" /></label>
+          <label class="field"><span>Header value</span><input name="headerValue" placeholder="unchanged if left blank" /></label>
+        </div>
+
+        <label class="checkline">
+          <input type="checkbox" name="tlsInsecure" />
+          <span>Allow self-signed TLS certificate</span>
+        </label>
+
+        <div id="settings-status" class="settings-status"></div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn ghost" id="btn-test">Test connection</button>
+          <button type="submit" class="btn primary">Save &amp; connect</button>
+          <button type="button" class="btn ghost" id="btn-cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
