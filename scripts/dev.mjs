@@ -8,14 +8,24 @@
  *   PACS_DICOMWEB_ROOT=https://... npm run dev
  *                                     real PACS (demo server still starts on 8042,
  *                                     but the gateway uses the env URL)
- *   npm run dev -- --no-vite          gateway only (serves web/dist if built)
+ *   npm run dev -- --no-vite --build  build, then gateway only (serves web/dist)
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 const args = new Set(process.argv.slice(2));
 const withVite = !args.has('--no-vite');
+const withBuild = args.has('--build');
 const children = [];
+
+if (withBuild) {
+  console.log('[dev] building the web bundle (npm --prefix web run build)');
+  const build = spawnSync('npm', ['--prefix', 'web', 'run', 'build'], { stdio: 'inherit' });
+  if (build.status !== 0) {
+    console.error('[dev] build failed — not starting the gateway');
+    process.exit(build.status ?? 1);
+  }
+}
 
 function run(name, command, commandArgs, env = {}) {
   const child = spawn(command, commandArgs, {
